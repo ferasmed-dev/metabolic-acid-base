@@ -1,87 +1,96 @@
-// Schematic: a pH–HCO₃⁻ (Davenport) diagram with pCO₂ isobars, the normal box and the patient's path,
-// a gamblegram (cations vs anions, so the anion gap is visible as a block), and lung / kidney indicators.
-let trail = [], trailKey = '';
+// Schematic: a pH–HCO₃⁻ (Davenport) map with pCO₂ isobars, the normal box and the expected-compensation band,
+// with the patient's point moving over it; a gamblegram (cations vs anions) whose anion-gap block grows with
+// unmeasured anions; lungs that breathe faster and deeper as they compensate an acidosis (Kussmaul) or slower
+// in alkalosis; and a kidney card with what the urine tells (pH, urinary anion gap, urinary chloride).
+// Built once per entity and language, then only updated, so every change is eased.
+import { stage, set, txt, show, hot, clamp, esc } from './kit.js';
+
+const X0 = 60, X1 = 396, Y0 = 330, Y1 = 34, PH0 = 6.8, PH1 = 7.7, H1 = 45;
+const x = (ph) => X0 + (clamp(ph, PH0, PH1) - PH0) / (PH1 - PH0) * (X1 - X0);
+const y = (h) => Y0 - clamp(h, 0, H1) / H1 * (Y0 - Y1);
+const GX = 444, GW = 54, GB = 330, GS = 1.55;
+
+function build(e, tr) {
+  const L = (k) => esc(tr(`schem.${k}`));
+  const iso = (p) => {
+    const pts = [];
+    for (let ph = PH0; ph <= PH1 + 1e-9; ph += 0.02) { const h = 0.03 * p * 10 ** (ph - 6.1); if (h <= H1) pts.push([x(ph), y(h)]); }
+    const [lx, ly] = pts[pts.length - 1];
+    return `<polyline points="${pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')}" fill="none" stroke="var(--axis)" stroke-width="${p === 40 ? 1.6 : 1}" stroke-dasharray="${p === 40 ? '' : '4 3'}"/>
+      <text x="${lx + 4}" y="${ly + 4}" class="small">${p}</text>`;
+  };
+  const band = [];
+  for (let h = 4; h <= 44; h += 1) { const pc = h < 24 ? 1.5 * h + 8 : 40 + 0.7 * (h - 24); band.push(`${x(6.1 + Math.log10(h / (0.03 * pc))).toFixed(1)},${y(h).toFixed(1)}`); }
+  const tx = [6.9, 7.1, 7.3, 7.4, 7.5, 7.7].map((v) => `<line x1="${x(v)}" y1="${Y0}" x2="${x(v)}" y2="${Y0 + 4}" stroke="var(--axis)"/><text x="${x(v)}" y="${Y0 + 17}" text-anchor="middle" class="small">${v.toFixed(1)}</text>`).join('');
+  const ty = [0, 12, 24, 36].map((v) => `<line x1="${X0 - 4}" y1="${y(v)}" x2="${X0}" y2="${y(v)}" stroke="var(--axis)"/><text x="${X0 - 7}" y="${y(v) + 4}" text-anchor="end" class="small">${v}</text>`).join('');
+  const seg = (id, x0) => `<rect data-r="${id}" x="${x0}" y="${GB}" width="${GW}" height="0" rx="3"/><text data-r="${id}T" x="${x0 + GW / 2}" y="${GB}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)"></text>`;
+  return `<svg viewBox="0 0 720 420" role="img" aria-label="${L('aria')}">
+  <rect x="${x(7.35)}" y="${y(26)}" width="${x(7.45) - x(7.35)}" height="${y(22) - y(26)}" fill="var(--ok)" opacity=".22" stroke="var(--ok)"/>
+  <text x="${x(7.4)}" y="${y(26) - 6}" text-anchor="middle" class="small">${L('normal')}</text>
+  ${iso(20)}${iso(60)}${iso(40)}
+  <polyline points="${band.join(' ')}" fill="none" stroke="var(--s1)" stroke-width="7" opacity=".16" stroke-linecap="round"/>
+  <line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="var(--axis)"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y1}" stroke="var(--axis)"/>
+  ${tx}${ty}
+  <text x="${(X0 + X1) / 2}" y="${Y0 + 36}" text-anchor="middle" style="font-size:12px">pH</text>
+  <text x="16" y="${(Y0 + Y1) / 2}" text-anchor="middle" transform="rotate(-90 16 ${(Y0 + Y1) / 2})" style="font-size:12px">HCO₃⁻ (mEq/L)</text>
+  <text x="${X1}" y="${Y0 + 36}" text-anchor="end" class="small">${L('isobara')} (mmHg): 20 · 40 · 60</text>
+  <text x="${X0 + 10}" y="${Y1 + 6}" class="small" style="fill:var(--s1)">— ${L('winter')}</text>
+  <circle data-r="halo" cx="${x(7.4)}" cy="${y(24)}" r="16" fill="var(--hot)" opacity=".15"/>
+  <circle data-r="pt" cx="${x(7.4)}" cy="${y(24)}" r="8" fill="var(--hot)" stroke="var(--surface)" stroke-width="2.5"/>
+  <text data-r="ptT" x="${x(7.4) + 14}" y="${y(24) - 10}" class="val"></text>
+  <!-- gamblegram -->
+  <text x="${GX + GW / 2}" y="${GB - 140 * GS - 10}" text-anchor="middle" class="small">${L('cationes')}</text>
+  <text x="${GX + GW + 12 + GW / 2}" y="${GB - 140 * GS - 10}" text-anchor="middle" class="small">${L('aniones')}</text>
+  <rect x="${GX}" y="${GB - 140 * GS}" width="${GW}" height="${140 * GS - 2}" rx="3" fill="var(--cyst)"/>
+  <text x="${GX + GW / 2}" y="${GB - 70 * GS + 4}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)">Na⁺ 140</text>
+  ${seg('gCl', GX + GW + 12)}${seg('gHc', GX + GW + 12)}${seg('gAg', GX + GW + 12)}
+  <text data-r="agT" x="${GX + GW + 6}" y="${GB + 18}" text-anchor="middle" class="small">${L('ag')} = Na − (Cl + HCO₃)</text>
+  <!-- lungs -->
+  <g data-r="lungs" class="lungs">
+    <path d="M633 64 C 614 66 600 90 600 122 C 600 142 612 150 628 146 C 636 144 636 132 636 122 V 76 Z M647 64 C 666 66 680 90 680 122 C 680 142 668 150 652 146 C 644 144 644 132 644 122 V 76 Z" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/>
+    <path d="M640 36 V 72 L 630 84 M640 72 L 650 84" fill="none" stroke="var(--tissue-line)" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text data-r="lungT" x="640" y="160" text-anchor="middle" class="small">${L('pulmon')}</text>
+  <text data-r="pco2" x="640" y="178" text-anchor="middle" class="val"></text>
+  <text data-r="vent" x="640" y="196" text-anchor="middle" class="small is-hot"></text>
+  <!-- kidney -->
+  <g data-r="kid"><path d="M652 226 q-34 0 -34 38 q0 38 34 38 q12 0 12 -15 q-9 -6 -9 -23 q0 -16 9 -22 q0 -16 -12 -16z" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/></g>
+  <text data-r="kidT" x="640" y="322" text-anchor="middle" class="small">${L('rinon')}</text>
+  <text data-r="k" x="640" y="340" text-anchor="middle" class="val"></text>
+  <text data-r="u1" x="640" y="358" text-anchor="middle" class="val"></text>
+  <text data-r="u2" x="640" y="376" text-anchor="middle" class="val"></text>
+</svg>`;
+}
 
 export function drawSchematic(box, e, pt, tr) {
+  const R = stage(box, `${e.key}|${tr('schem.aria')}`, () => build(e, tr));
   const g = pt.g;
-  const key = e.key;
-  if (key !== trailKey || (trail.length && pt.t < trail[trail.length - 1].t)) { trail = []; trailKey = key; }
-  if (!trail.length || pt.t > trail[trail.length - 1].t) trail.push({ t: pt.t, ph: g.ph, hco3: g.hco3 });
-  if (trail.length > 400) trail = trail.filter((_, i) => i % 2 === 0);
-
-  // Davenport axes
-  const X0 = 56, X1 = 380, Y0 = 228, Y1 = 22, PH0 = 6.8, PH1 = 7.7, H1 = 45;
-  const x = (ph) => X0 + (Math.min(PH1, Math.max(PH0, ph)) - PH0) / (PH1 - PH0) * (X1 - X0);
-  const y = (h) => Y0 - Math.min(H1, Math.max(0, h)) / H1 * (Y0 - Y1);
-  const iso = (pco2) => {
-    const pts = [];
-    for (let ph = PH0; ph <= PH1 + 1e-9; ph += 0.02) {
-      const h = 0.03 * pco2 * 10 ** (ph - 6.1);
-      if (h <= H1) pts.push(`${x(ph).toFixed(1)},${y(h).toFixed(1)}`);
-    }
-    return pts;
-  };
-  const isoLine = (p, strong) => {
-    const pts = iso(p);
-    const [lx, ly] = pts[pts.length - 1].split(',');
-    return `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--axis)" stroke-width="${strong ? 1.6 : 1}" stroke-dasharray="${strong ? '' : '4 3'}"/>
-      <text x="${+lx + 4}" y="${+ly + 4}" style="font-size:11px">${p}</text>`;
-  };
-  const ticksX = [6.9, 7.1, 7.3, 7.4, 7.5, 7.7].map(v => `<line x1="${x(v)}" y1="${Y0}" x2="${x(v)}" y2="${Y0 + 4}" stroke="var(--axis)"/><text x="${x(v)}" y="${Y0 + 16}" text-anchor="middle" style="font-size:11px">${v.toFixed(1)}</text>`).join('');
-  const ticksY = [0, 12, 24, 36].map(v => `<line x1="${X0 - 4}" y1="${y(v)}" x2="${X0}" y2="${y(v)}" stroke="var(--axis)"/><text x="${X0 - 7}" y="${y(v) + 4}" text-anchor="end" style="font-size:11px">${v}</text>`).join('');
-  const path = trail.map(p => `${x(p.ph).toFixed(1)},${y(p.hco3).toFixed(1)}`).join(' ');
-  // expected-compensation band for the current HCO3 (Winter in acidosis, +0.7 in alkalosis)
-  const band = [];
-  for (let h = 4; h <= 44; h += 1) {
-    const pc = h < 24 ? 1.5 * h + 8 : 40 + 0.7 * (h - 24);
-    band.push(`${x(6.1 + Math.log10(h / (0.03 * pc))).toFixed(1)},${y(h).toFixed(1)}`);
+  const px = x(g.ph), py = y(g.hco3);
+  set(R.pt, { cx: px, cy: py }); set(R.halo, { cx: px, cy: py });
+  txt(R.ptT, `pH ${g.ph.toFixed(2)}`); set(R.ptT, { x: px + 14, y: py - 12 });
+  // gamblegram: Cl⁻, HCO₃⁻ and the gap stacked against Na⁺ 140
+  const cl = Math.max(0, g.cl), hc = Math.max(0, g.hco3), ag = Math.max(0, 140 - cl - hc);
+  const stack = [['gCl', cl, 'var(--cyst)', `Cl⁻ ${Math.round(cl)}`], ['gHc', hc, 'color-mix(in srgb, var(--s1) 30%, var(--surface))', `HCO₃⁻ ${Math.round(hc)}`], ['gAg', ag, ag > 16 ? 'var(--hot-bg)' : 'var(--grid)', `${tr('schem.ag')} ${Math.round(ag)}`]];
+  let from = 0;
+  for (const [id, h, fill, lab] of stack) {
+    const top = GB - (from + h) * GS;
+    set(R[id], { y: top, height: Math.max(0, h * GS - 2), fill });
+    txt(R[`${id}T`], h * GS > 15 ? lab : ''); set(R[`${id}T`], { y: top + (h * GS) / 2 + 4 });
+    from += h;
   }
-
-  // gamblegram
-  const GX = 440, GW = 54, GB = 228, s = 1.4;
-  const cl = Math.max(0, g.cl), hco3 = Math.max(0, g.hco3), ag = Math.max(0, 140 - cl - hco3);
-  const agHot = ag > 16;
-  const seg = (x0, from, h, fill, label, hot) => h <= 0 ? '' : `
-    <rect x="${x0}" y="${GB - (from + h) * s}" width="${GW}" height="${Math.max(0, h * s - 2)}" rx="3" fill="${fill}" stroke="${hot ? 'var(--hot)' : 'none'}" stroke-width="2"/>
-    ${h * s > 15 ? `<text x="${x0 + GW / 2}" y="${GB - (from + h / 2) * s + 4}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:var(--ink)">${label}</text>` : ''}`;
-
-  // lungs / kidney
-  const lungTxt = g.pco2 < 37 ? tr('schem.hiper') : g.pco2 > 43 ? tr('schem.hipo') : '';
-  const kidHot = e.group === 'agn' || key === 'uremica' || e.group === 'alc';
-
-  box.innerHTML = `
-<svg viewBox="0 0 700 260" role="img" aria-label="${tr('schem.aria')}">
-  <rect x="${x(7.35)}" y="${y(26)}" width="${x(7.45) - x(7.35)}" height="${y(22) - y(26)}" fill="var(--ok)" opacity="0.25" stroke="var(--ok)"/>
-  <text x="${x(7.4)}" y="${y(26) - 5}" text-anchor="middle" style="font-size:11px">${tr('schem.normal')}</text>
-  ${[20, 60].map(p => isoLine(p, false)).join('')}${isoLine(40, true)}
-  <polyline points="${band.join(' ')}" fill="none" stroke="var(--s1)" stroke-width="5" opacity="0.18"/>
-  <line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="var(--axis)"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y1}" stroke="var(--axis)"/>
-  ${ticksX}${ticksY}
-  <text x="${(X0 + X1) / 2}" y="${Y0 + 30}" text-anchor="middle" style="font-size:12px">pH</text>
-  <text x="14" y="${(Y0 + Y1) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(Y0 + Y1) / 2})" style="font-size:12px">HCO₃⁻ (mEq/L)</text>
-  <text x="${X1 + 22}" y="${Y0 + 30}" text-anchor="end" style="font-size:11px">${tr('schem.isobara')} (mmHg): 20 · 40 · 60</text>
-  <text x="${X0 + 8}" y="${Y1 + 4}" style="font-size:11px;fill:var(--s1)">— ${tr('schem.winter')}</text>
-  ${trail.length > 1 ? `<polyline points="${path}" fill="none" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round" opacity="0.7"/>` : ''}
-  <circle cx="${x(g.ph)}" cy="${y(g.hco3)}" r="7" fill="var(--hot)" stroke="var(--surface)" stroke-width="2"/>
-
-  <text x="${GX + GW / 2}" y="16" text-anchor="middle" style="font-size:12px">${tr('schem.cationes')}</text>
-  <text x="${GX + GW + 14 + GW / 2}" y="16" text-anchor="middle" style="font-size:12px">${tr('schem.aniones')}</text>
-  ${seg(GX, 0, 140, 'var(--cyst)', 'Na⁺ 140', false)}
-  ${seg(GX + GW + 14, 0, cl, 'var(--cyst)', `Cl⁻ ${Math.round(cl)}`, false)}
-  ${seg(GX + GW + 14, cl, hco3, 'var(--band)', `HCO₃⁻ ${Math.round(hco3)}`, false)}
-  ${seg(GX + GW + 14, cl + hco3, ag, agHot ? 'var(--hot-bg)' : 'var(--grid)', `${tr('schem.ag')} ${Math.round(ag)}`, agHot)}
-  <text x="${GX + GW + 7}" y="${GB + 16}" text-anchor="middle" class="${agHot ? 'lbl-on' : ''}">${tr('schem.ag')} = Na − (Cl + HCO₃)</text>
-
-  <g transform="translate(600 40)">
-    <path d="M18 0 v14 M18 14 q-14 2 -16 26 q0 14 10 12 q8 -2 6 -24 M18 14 q14 2 16 26 q0 14 -10 12 q-8 -2 -6 -24" fill="var(--tissue)" stroke="${lungTxt ? 'var(--hot)' : 'var(--tissue-line)'}" stroke-width="2"/>
-    <text x="18" y="70" text-anchor="middle" class="${lungTxt ? 'lbl-on' : ''}">${tr('schem.pulmon')}</text>
-    <text x="18" y="86" text-anchor="middle" style="font-size:11px">pCO₂ ${Math.round(g.pco2)}</text>
-    ${lungTxt ? `<text x="18" y="100" text-anchor="middle" style="font-size:11px;fill:var(--hot)">${lungTxt}</text>` : ''}
-  </g>
-  <g transform="translate(600 150)">
-    <path d="M24 2 q-22 0 -22 24 q0 24 22 24 q8 0 8 -10 q-6 -4 -6 -14 q0 -10 6 -14 q0 -10 -8 -10z" fill="var(--tissue)" stroke="${kidHot ? 'var(--hot)' : 'var(--tissue-line)'}" stroke-width="2"/>
-    <text x="18" y="68" text-anchor="middle" class="${kidHot ? 'lbl-on' : ''}">${tr('schem.rinon')}</text>
-    <text x="18" y="84" text-anchor="middle" style="font-size:11px">K⁺ ${g.k.toFixed(1)}</text>
-  </g>
-</svg>`;
+  hot(R.gAg, ag > 16); hot(R.agT, ag > 16);
+  // lungs: rate and depth follow the respiratory response
+  const hyper = g.pco2 < 37, hypo = g.pco2 > 43;
+  R.lungs.style.animationDuration = hyper ? `${clamp(1.1 + (g.pco2 - 15) / 22, 1, 2.2).toFixed(2)}s` : hypo ? '5s' : '3.4s';
+  R.lungs.classList.toggle('deep', hyper && g.pco2 < 30);
+  hot(R.lungs.querySelector('path'), hyper || hypo); hot(R.lungT, hyper || hypo);
+  txt(R.pco2, `pCO₂ ${Math.round(g.pco2)}`);
+  txt(R.vent, hyper ? tr('schem.hiper') : hypo ? tr('schem.hipo') : '');
+  // kidney: what the urine says
+  const kidHot = e.group === 'agn' || e.key === 'uremica' || e.group === 'alc';
+  hot(R.kid.querySelector('path'), kidHot); hot(R.kidT, kidHot);
+  txt(R.k, `K⁺ ${g.k.toFixed(1)}`);
+  const alk = g.hco3 > 27;
+  txt(R.u1, g.phu != null ? `${tr('schem.phu')} ${g.phu.toFixed(1)}` : '');
+  txt(R.u2, alk ? (g.ucl != null ? `${tr('schem.ucl')} ${Math.round(g.ucl)}` : '') : (g.agu != null ? `${tr('schem.agu')} ${Math.round(g.agu)}` : ''));
 }

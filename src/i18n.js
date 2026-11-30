@@ -126,7 +126,7 @@ const es = {
     ['AG urinario', '(Na + K) − Cl · negativo = NH₄⁺ alto (diarrea); positivo = ATR'], ['Hiato osmolar', 'medida − calculada > 10 mOsm/kg'],
     ['Cloro urinario', '< 20 cloro-sensible (vómitos) · > 20 diuréticos / cloro-resistente'], ['Lactato', '> 2 mmol/L acidosis láctica · > 5 grave']],
   schem: { aria: 'Diagrama pH–bicarbonato con isobaras de pCO₂ y gamblegrama de aniones y cationes', isobara: 'pCO₂', normal: 'Normal', winter: 'Compensación esperada',
-    cationes: 'Cationes', aniones: 'Aniones', pulmon: 'Pulmón', rinon: 'Riñón', hiper: 'Hiperventila', hipo: 'Hipoventila', ag: 'AG' },
+    cationes: 'Cationes', aniones: 'Aniones', pulmon: 'Pulmón', rinon: 'Riñón', hiper: 'Hiperventila', hipo: 'Hipoventila', ag: 'AG', phu: 'pH orina', ucl: 'Cl⁻ orina', agu: 'AG orina' },
 };
 
 const en = {
@@ -223,7 +223,7 @@ const en = {
     ['Urine AG', '(Na + K) − Cl · negative = high NH₄⁺ (diarrhoea); positive = RTA'], ['Osmolar gap', 'measured − calculated > 10 mOsm/kg'],
     ['Urine chloride', '< 20 chloride-responsive (vomiting) · > 20 diuretics / chloride-resistant'], ['Lactate', '> 2 mmol/L lactic acidosis · > 5 severe']],
   schem: { aria: 'pH–bicarbonate diagram with pCO₂ isobars and a gamblegram of anions and cations', isobara: 'pCO₂', normal: 'Normal', winter: 'Expected compensation',
-    cationes: 'Cations', aniones: 'Anions', pulmon: 'Lungs', rinon: 'Kidney', hiper: 'Hyperventilates', hipo: 'Hypoventilates', ag: 'AG' },
+    cationes: 'Cations', aniones: 'Anions', pulmon: 'Lungs', rinon: 'Kidney', hiper: 'Hyperventilates', hipo: 'Hypoventilates', ag: 'AG', phu: 'Urine pH', ucl: 'Urine Cl⁻', agu: 'Urine AG' },
 };
 
 export const STR = { es, en };
