@@ -3,7 +3,7 @@
 // unmeasured anions; lungs that breathe faster and deeper as they compensate an acidosis (Kussmaul) or slower
 // in alkalosis; and a kidney card with what the urine tells (pH, urinary anion gap, urinary chloride).
 // Built once per entity and language, then only updated, so every change is eased.
-import { stage, set, txt, show, hot, clamp, esc } from './kit.js';
+import { stage, set, txt, show, hot, clamp, esc, KIDNEY, KIDNEY_CUT } from './kit.js';
 
 const X0 = 60, X1 = 396, Y0 = 330, Y1 = 34, PH0 = 6.8, PH1 = 7.7, H1 = 45;
 const x = (ph) => X0 + (clamp(ph, PH0, PH1) - PH0) / (PH1 - PH0) * (X1 - X0);
@@ -47,14 +47,16 @@ function build(e, tr) {
   <text data-r="agT" x="${GX + GW + 6}" y="${GB + 18}" text-anchor="middle" class="small">${L('ag')} = Na − (Cl + HCO₃)</text>
   <!-- lungs -->
   <g data-r="lungs" class="lungs">
-    <path d="M633 64 C 614 66 600 90 600 122 C 600 142 612 150 628 146 C 636 144 636 132 636 122 V 76 Z M647 64 C 666 66 680 90 680 122 C 680 142 668 150 652 146 C 644 144 644 132 644 122 V 76 Z" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/>
-    <path d="M640 36 V 72 L 630 84 M640 72 L 650 84" fill="none" stroke="var(--tissue-line)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M632 62C616 60 602 84 598 112C595 134 597 146 604 146C614 144 624 138 634 137C637 132 637 122 636 110V84C636 72 636 64 632 62ZM648 62C664 60 678 84 682 112C685 134 683 146 676 146C668 145 660 140 652 138C646 134 652 124 646 116C643 110 644 98 644 84C644 72 644 64 648 62Z" fill="url(#gLng)" stroke="#9C4A45" stroke-width="1.6" filter="url(#rel)"/>
+    <path d="M600 106C612 98 624 96 636 90M603 126C614 118 626 116 636 114M681 118C668 104 656 98 645 92" fill="none" stroke="#9C4A45" stroke-width="1.1"/>
+    <path d="M640 34V72L629 85M640 72L651 85M629 85L618 96M629 85L627 108M651 85L663 96M651 85L655 108" fill="none" stroke="#F3E6C4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#rel)"/>
+    <path d="M637 40h6M637 46h6M637 52h6M637 58h6M637 64h6" stroke="#B49C6A" stroke-width="1.6"/>
   </g>
   <text data-r="lungT" x="640" y="160" text-anchor="middle" class="small">${L('pulmon')}</text>
   <text data-r="pco2" x="640" y="178" text-anchor="middle" class="val"></text>
   <text data-r="vent" x="640" y="196" text-anchor="middle" class="small is-hot"></text>
   <!-- kidney -->
-  <g data-r="kid"><path d="M652 226 q-34 0 -34 38 q0 38 34 38 q12 0 12 -15 q-9 -6 -9 -23 q0 -16 9 -22 q0 -16 -12 -16z" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/></g>
+  <g data-r="kid" transform="translate(642 264) scale(.44)"><path d="${KIDNEY}" fill="url(#gKid)" stroke="#6A201C" stroke-width="3" filter="url(#relB)"/>${KIDNEY_CUT}</g>
   <text data-r="kidT" x="640" y="322" text-anchor="middle" class="small">${L('rinon')}</text>
   <text data-r="k" x="640" y="340" text-anchor="middle" class="val"></text>
   <text data-r="u1" x="640" y="358" text-anchor="middle" class="val"></text>
